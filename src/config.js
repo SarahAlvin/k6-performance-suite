@@ -5,11 +5,16 @@ export const BASE_URL = __ENV.BASE_URL || 'http://localhost:3333';
 /** Any 16-character token is accepted as anonymous (see docs/SUT-API.md). */
 export const ANON_TOKEN = 'abcdef0123456789';
 
-/** SLOs from docs/REQUIREMENTS.md §4.3, as k6 thresholds. k6 exits non-zero when one is breached. */
+/**
+ * SLOs from docs/REQUIREMENTS.md §4.3, as k6 thresholds. k6 exits non-zero when one is breached.
+ * HTTP thresholds only count requests tagged `traffic:user` (the journeys), so test preparation such as
+ * registering users in setup() doesn't count against the SLOs.
+ */
 export const SLO_THRESHOLDS = {
-  http_req_duration: ['p(95)<500', 'p(99)<1000'],
-  http_req_failed: ['rate<0.01'],
+  'http_req_duration{traffic:user}': ['p(95)<500', 'p(99)<1000'],
+  'http_req_failed{traffic:user}': ['rate<0.01'],
   checks: ['rate>0.99'],
+  recommendation_duration: ['p(95)<800'],
 };
 
 // Load only ever goes to a system we own: this PC, or the QuickPizza service container in CI.
