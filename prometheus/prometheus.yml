@@ -1,0 +1,16 @@
+# k6 pushes its own metrics via remote write; these jobs are pulled (scraped).
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: quickpizza # the app's own Go runtime and HTTP metrics
+    static_configs:
+      - targets: ["quickpizza:3333"]
+
+  - job_name: cadvisor # container CPU and memory
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

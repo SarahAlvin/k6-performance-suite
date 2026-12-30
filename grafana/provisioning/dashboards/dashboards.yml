@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: k6-suite
+    type: file
+    allowUiUpdates: false # dashboards live in git; edit the JSON files
+    options:
+      path: /var/lib/grafana/dashboards

@@ -6,7 +6,16 @@
   "scripts": {
     "lab:up": "docker compose up -d",
     "lab:down": "docker compose down",
-    "smoke": "k6 run tests/smoke.js"
+    "dashboard": "node scripts/build-dashboard.mjs grafana/dashboards/k6-load-test.json",
+    "smoke": "node scripts/run.mjs smoke",
+    "load": "node scripts/run.mjs load",
+    "stress": "node scripts/run.mjs stress",
+    "spike": "node scripts/run.mjs spike",
+    "soak": "node scripts/run.mjs soak",
+    "breakpoint": "node scripts/run.mjs breakpoint"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "license": "MIT"
 }

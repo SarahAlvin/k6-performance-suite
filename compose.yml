@@ -1,6 +1,7 @@
 # Local performance-test lab. Start: docker compose up -d   Stop: docker compose down
 # QuickPizza is Grafana's demo app built for practising k6, so it's safe to load-test until it breaks.
-# Prometheus, Grafana and cAdvisor are added in Phase 3.
+# k6 runs on the host and pushes its metrics to Prometheus; Prometheus also scrapes QuickPizza and cAdvisor;
+# Grafana shows it all. Every port is bound to 127.0.0.1, so nothing is reachable from other machines.
 name: k6-lab
 
 services:
@@ -8,4 +9,60 @@ services:
     image: ghcr.io/grafana/quickpizza-local:0.15.32
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3333:3333" # reachable from this PC only
+      - "127.0.0.1:3333:3333"
+    environment:
+      # Fault injection for Phase 5 (docs/SUT-API.md). Empty = off.
+      QUICKPIZZA_DELAY_RECOMMENDATIONS_API_PIZZA_POST: ${QP_PIZZA_DELAY:-}
+      QUICKPIZZA_FAIL_RATE_RECOMMENDATIONS_API_PIZZA_POST: ${QP_PIZZA_FAIL_RATE:-}
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-remote-write-receiver # lets k6 push metrics (k6 -o experimental-prometheus-rw)
+      - --storage.tsdb.retention.time=30d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Local-only lab: open without a login.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/k6-load-test.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+  cadvisor:
+    # CPU and memory of every container, so dashboards show *why* latency rises.
+    image: ghcr.io/google/cadvisor:v0.62.0
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=5s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.service
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    devices:
+      - /dev/kmsg
+
+volumes:
+  prometheus-data:
