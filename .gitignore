@@ -1,0 +1,9 @@
+# Run output (a curated set is committed later from results/published/)
+results/*
+!results/published/
+
+# Dependencies / editor / OS
+node_modules/
+.vscode/
+.DS_Store
+Thumbs.db

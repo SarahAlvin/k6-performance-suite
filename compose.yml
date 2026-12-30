@@ -1,0 +1,11 @@
+# Local performance-test lab. Start: docker compose up -d   Stop: docker compose down
+# QuickPizza is Grafana's demo app built for practising k6, so it's safe to load-test until it breaks.
+# Prometheus, Grafana and cAdvisor are added in Phase 3.
+name: k6-lab
+
+services:
+  quickpizza:
+    image: ghcr.io/grafana/quickpizza-local:0.15.32
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3333:3333" # reachable from this PC only
