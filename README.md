@@ -13,4 +13,7 @@ safely until it breaks.
 ```bash
 docker compose up -d          # QuickPizza on http://localhost:3333
 k6 version                    # k6 v2.4.0
+npm run smoke                 # 2 virtual users for 1 minute, all SLO thresholds on
 ```
+
+The API the tests use is documented in [docs/SUT-API.md](docs/SUT-API.md).
